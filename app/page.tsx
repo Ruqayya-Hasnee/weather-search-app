@@ -38,10 +38,10 @@ export default function Home() {
         {data && (
           <div className="mt-6">
             <WeatherCard
-              city={data.city}
-              temperature={data.temperature}
-              description={data.description}
-              icon={data.icon}
+              city={data?.city}
+              temperature={data?.temperature}
+              description={data?.description}
+              icon={data?.icon}
             />
           </div>
         )}
