@@ -14,6 +14,7 @@ const WeatherForm: React.FC<Props> = ({ onSearch, loading }) => {
 
   const handleSubmit = (values: { city: string }) => {
     onSearch(values?.city);
+     form.resetFields();
   };
 
   return (

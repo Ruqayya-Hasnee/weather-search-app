@@ -1,18 +1,54 @@
 'use client';
 
-import { useMutation } from '@tanstack/react-query';
-import { Typography } from 'antd';
+import { useState, useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Typography, message } from 'antd';
 import WeatherForm from './components/WeatherForm';
 import WeatherCard from './components/WeatherCard';
 import Loader from './components/Loader';
-import { fetchWeatherByCity, WeatherData } from './services/weather.service';
+import { fetchWeatherByCity } from './services/weather.service';
+import axios from 'axios';
 
-const { Title, Text } = Typography;
+const { Title } = Typography;
+
+interface WeatherData {
+  city: string;
+  temperature: number;
+  description: string;
+  icon: string;
+}
 
 export default function Home() {
-  const { mutate, data, error, isPending, } = useMutation<WeatherData, Error, string>({
-    mutationFn: fetchWeatherByCity,
+  const [city, setCity] = useState<string>('London');
+
+  const { data, isLoading, error, } = useQuery<WeatherData, Error>({
+    queryKey: ['weather', city],
+
+    queryFn: async () => {
+      const response = await fetchWeatherByCity(city);
+
+      return {
+        city: response?.name,
+        temperature: response?.main?.temp,
+        description: response?.weather[0]?.description,
+        icon: `https://openweathermap.org/img/wn/${response.weather[0].icon}@2x.png`,
+      };
+    },
   });
+
+  useEffect(() => {
+    if (!error) return;
+
+    if (axios.isAxiosError(error) && error.response?.status === 404) {
+      message.error('City not found');
+    } else {
+      message.error('Failed to fetch weather');
+    }
+  }, [error]);
+
+  const handleSearch = (cityName: string) => {
+    setCity(cityName);
+  };
 
   return (
     <main className="min-h-screen flex justify-center items-center bg-gradient-to-b from-blue-100 to-blue-50 p-4">
@@ -21,18 +57,12 @@ export default function Home() {
           Weather App
         </Title>
 
-        <WeatherForm onSearch={mutate} loading={isPending} />
+        <WeatherForm onSearch={handleSearch} loading={isLoading} />
 
-        {isPending && (
+        {isLoading && (
           <div className="mt-5 text-center">
             <Loader />
           </div>
-        )}
-
-        {!isPending && error && (
-          <Text type="danger" className="block text-center mt-6">
-            {error.message}
-          </Text>
         )}
 
         {data && (
